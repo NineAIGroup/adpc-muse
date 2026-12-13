@@ -1,0 +1,29 @@
+# adpc-muse watcher — guest systemd SYSTEM unit TEMPLATE.
+# `adpc-muse install` renders this with absolute paths for the actual
+# home/repo/state (never %h: wrong for the system manager), writes the
+# canonical copy to ~/.adpc-muse/systemd/, installs to
+# /etc/systemd/system/, then daemon-reload + enable.
+# Placeholders: __HOME__ __REPO__ __ADPC_HOME__ __BIN__
+[Unit]
+Description=adpc-muse Linear watcher (polls Linear, queues events)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO__
+Environment=ADPC_MUSE_HOME=__ADPC_HOME__
+Environment=HOME=__HOME__
+Environment=PATH=__HOME__/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/etc/environment
+Environment=NODE_USE_ENV_PROXY=1
+ExecStart=__BIN__ watcher start --foreground
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=15
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

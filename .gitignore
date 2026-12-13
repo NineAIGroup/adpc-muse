@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+.linear/
+credentials*
+*secret*
+state/
+logs/
+.adpc-muse/
+backlog_chat_map.json
+events.json
+watermarks.json
+watcher.json
