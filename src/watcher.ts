@@ -160,7 +160,7 @@ export async function runWatcherForeground(cfg: Config): Promise<void> {
   while (!stopping) {
     try {
       const summary = await runCheck(cfg);
-      log(cfg, `check ok eventsQueued=${summary.eventsQueued.length} skippedMapped=${summary.skippedMapped.join(",") || "-"} ignoredAgent=${summary.ignoredAgent.join(",") || "-"}`);
+      log(cfg, `check ok eventsQueued=${summary.eventsQueued.length} skippedMapped=${summary.skippedMapped.join(",") || "-"} ignoredAgent=${summary.ignoredAgent.join(",") || "-"}${summary.ruleB.errors.length ? ` commentErrors=${summary.ruleB.errors.map((e) => e.issue).join(",")}` : ""}`);
     } catch (err) {
       log(cfg, `check failed: ${err instanceof Error ? err.message : String(err)}`);
     }
