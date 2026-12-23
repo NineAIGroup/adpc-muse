@@ -20,7 +20,7 @@ export interface CheckSummary {
   checkedAt: string;
   viewer: Viewer;
   ruleA: { backlog: string[]; queued: string[]; skippedMapped: string[]; ignoredAgent: string[]; alreadyPending: string[] };
-  ruleB: { checked: string[]; queued: string[]; excluded: string[] };
+  ruleB: { checked: string[]; queued: string[]; excluded: string[]; errors: { issue: string; message: string }[] };
   eventsQueued: string[];
   skippedMapped: string[];
   ignoredAgent: string[];
@@ -51,7 +51,7 @@ export async function runCheck(
     checkedAt,
     viewer,
     ruleA: { backlog: [], queued: [], skippedMapped: [], ignoredAgent: [], alreadyPending: [] },
-    ruleB: { checked: [], queued: [], excluded: [] },
+    ruleB: { checked: [], queued: [], excluded: [], errors: [] },
     eventsQueued: [],
     skippedMapped: [],
     ignoredAgent: [],
@@ -106,7 +106,19 @@ export async function runCheck(
       continue;
     }
     summary.ruleB.checked.push(issue.identifier);
-    const comments = await client.comments(issue.identifier);
+    let comments;
+    try {
+      comments = await client.comments(issue.identifier);
+    } catch (err) {
+      // One unreadable issue (e.g. transient NOT_FOUND from a partial
+      // Linear response) must not kill the whole tick: record and move
+      // on; its watermark stays put so the next poll retries it.
+      summary.ruleB.errors.push({
+        issue: issue.identifier,
+        message: err instanceof Error ? err.message : String(err),
+      });
+      continue;
+    }
     if (comments.length === 0) continue;
     const latest = [...comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1)!;
     if (!latest.authorId || latest.authorId === viewer.id) continue;
